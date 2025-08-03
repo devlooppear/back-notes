@@ -22,9 +22,10 @@ func (s NoteService) CreateNote(clientID uint, title, description string, pinned
 	return s.DB.Create(&note).Error
 }
 
-func (s NoteService) GetNoteByID(id uint) (*model.Note, error) {
+func (s NoteService) GetNoteByID(clientID, noteID uint) (*model.Note, error) {
 	var note model.Note
-	if err := s.DB.First(&note, id).Error; err != nil {
+	err := s.DB.Where("ID = ? AND CLIENT_ID = ?", noteID, clientID).First(&note).Error
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
@@ -33,12 +34,31 @@ func (s NoteService) GetNoteByID(id uint) (*model.Note, error) {
 	return &note, nil
 }
 
-func (s NoteService) UpdateNote(note *model.Note) error {
+func (s NoteService) UpdateNote(clientID uint, note *model.Note) error {
+	var existing model.Note
+	err := s.DB.Where("ID = ? AND CLIENT_ID = ?", note.ID, clientID).First(&existing).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return gorm.ErrRecordNotFound
+		}
+		return err
+	}
+
+	// Prevent changing ownership by resetting ClientID
+	note.ClientID = clientID
+
 	return s.DB.Save(note).Error
 }
 
-func (s NoteService) DeleteNote(id uint) error {
-	return s.DB.Delete(&model.Note{}, id).Error
+func (s NoteService) DeleteNote(clientID, noteID uint) error {
+	result := s.DB.Where("ID = ? AND CLIENT_ID = ?", noteID, clientID).Delete(&model.Note{})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (s NoteService) ListNotesByClient(clientID uint) ([]model.Note, error) {

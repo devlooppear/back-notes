@@ -12,6 +12,9 @@ import (
 	"notes-back/src/helper/logs"
 	"notes-back/src/routes"
 	"notes-back/src/util"
+
+	httpSwagger "github.com/swaggo/http-swagger"
+	_ "notes-back/docs"
 )
 
 func main() {
@@ -42,7 +45,12 @@ func main() {
 
 	handler := routes.RegisterRoutes()
 
-	err := http.ListenAndServe(":"+port, handler)
+	mux := http.NewServeMux()
+	mux.Handle("/", handler)
+
+	mux.Handle("/swagger/", httpSwagger.WrapHandler)
+
+	err := http.ListenAndServe(":"+port, mux)
 	if err != nil {
 		logs.Error("Failed to start server: " + err.Error())
 		os.Exit(1)

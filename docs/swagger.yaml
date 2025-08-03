@@ -1,0 +1,418 @@
+definitions:
+  dto.PaginatedResult-model_Client:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.Client'
+        type: array
+      meta:
+        $ref: '#/definitions/dto.PaginationMeta'
+    type: object
+  dto.PaginationMeta:
+    properties:
+      current_page:
+        type: integer
+      has_next_page:
+        type: boolean
+      limit:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  model.Client:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      notes:
+        items:
+          $ref: '#/definitions/model.Note'
+        type: array
+      password:
+        type: string
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  model.Note:
+    properties:
+      client_id:
+        type: integer
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      pinned:
+        type: boolean
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+info:
+  contact: {}
+paths:
+  /clients:
+    get:
+      description: Get clients with pagination support.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PaginatedResult-model_Client'
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get paginated clients list
+      tags:
+      - Clients
+    post:
+      consumes:
+      - application/json
+      description: Create a client with username, email and password.
+      parameters:
+      - description: Client info
+        in: body
+        name: client
+        required: true
+        schema:
+          $ref: '#/definitions/model.Client'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created successfully
+          schema:
+            type: string
+        "400":
+          description: Username or email already taken
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a new client
+      tags:
+      - Clients
+  /clients/{clientID}/notes:
+    get:
+      description: Get all notes for a given client.
+      parameters:
+      - description: Client ID
+        in: query
+        name: clientID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Note'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List notes by client
+      tags:
+      - Notes
+  /clients/{id}:
+    delete:
+      description: Delete client by ID.
+      parameters:
+      - description: Client ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: Deleted successfully
+          schema:
+            type: string
+        "404":
+          description: Client not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete client
+      tags:
+      - Clients
+    get:
+      description: Retrieve client including notes by client ID.
+      parameters:
+      - description: Client ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Client'
+        "404":
+          description: Client not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get client by ID
+      tags:
+      - Clients
+    patch:
+      consumes:
+      - application/json
+      description: Update client details except password.
+      parameters:
+      - description: Client ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: updates
+        required: true
+        schema:
+          additionalProperties: true
+          type: object
+      responses:
+        "200":
+          description: Updated successfully
+          schema:
+            type: string
+        "404":
+          description: Client not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Update client info
+      tags:
+      - Clients
+  /clients/verify-password:
+    get:
+      description: Verify plaintext password against hashed password.
+      parameters:
+      - description: Hashed password
+        in: query
+        name: hashedPwd
+        required: true
+        type: string
+      - description: Plain text password
+        in: query
+        name: plainPwd
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: boolean
+        "400":
+          description: Bad request
+          schema:
+            type: string
+      summary: Verify client password
+      tags:
+      - Clients
+  /notes:
+    post:
+      consumes:
+      - application/json
+      description: Create a note with title, description and pinned status for a client.
+      parameters:
+      - description: Client ID
+        in: query
+        name: clientID
+        required: true
+        type: integer
+      - description: Note title
+        in: query
+        name: title
+        required: true
+        type: string
+      - description: Note description
+        in: query
+        name: description
+        type: string
+      - description: Is note pinned
+        in: query
+        name: pinned
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Created successfully
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a new note
+      tags:
+      - Notes
+  /notes/{noteID}:
+    delete:
+      description: Delete a specific note of a client.
+      parameters:
+      - description: Client ID
+        in: query
+        name: clientID
+        required: true
+        type: integer
+      - description: Note ID
+        in: query
+        name: noteID
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: Deleted successfully
+          schema:
+            type: string
+        "404":
+          description: Note not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete note
+      tags:
+      - Notes
+    get:
+      description: Retrieve a specific note belonging to a client.
+      parameters:
+      - description: Client ID
+        in: query
+        name: clientID
+        required: true
+        type: integer
+      - description: Note ID
+        in: query
+        name: noteID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Note'
+        "404":
+          description: Note not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get note by ID and client ID
+      tags:
+      - Notes
+    patch:
+      consumes:
+      - application/json
+      description: Update note fields, ensuring ownership by client.
+      parameters:
+      - description: Client ID
+        in: query
+        name: clientID
+        required: true
+        type: integer
+      - description: Note object with updates
+        in: body
+        name: note
+        required: true
+        schema:
+          $ref: '#/definitions/model.Note'
+      responses:
+        "200":
+          description: Updated successfully
+          schema:
+            type: string
+        "404":
+          description: Note not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Update note
+      tags:
+      - Notes
+swagger: "2.0"

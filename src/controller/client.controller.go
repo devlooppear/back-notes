@@ -5,10 +5,12 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gorilla/mux"
+	"notes-back/src/constants"
 	"notes-back/src/helper/logs"
 	"notes-back/src/model"
 	"notes-back/src/service"
+
+	"github.com/gorilla/mux"
 )
 
 func CreateClient(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +23,7 @@ func CreateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := service.Create(&client); err != nil {
+	if err := service.CreateClient(&client); err != nil {
 		http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusBadRequest)
 		return
 	}
@@ -42,7 +44,7 @@ func GetClientByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client, err := service.GetByID(uint(id))
+	client, err := service.GetClientByID(uint(id))
 	if err != nil {
 		http.Error(w, `{"error":"Internal server error"}`, http.StatusInternalServerError)
 		return
@@ -58,13 +60,33 @@ func GetClientByID(w http.ResponseWriter, r *http.Request) {
 func GetAllClients(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	clients, err := service.GetAll()
+	page := constants.DefaultPage
+	limit := constants.DefaultLimit
+
+	if p := r.URL.Query().Get("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+
+	if l := r.URL.Query().Get("limit"); l != "" {
+		if parsed, err := strconv.Atoi(l); err == nil && parsed > 0 {
+			limit = parsed
+		}
+	}
+
+	clientsPage, err := service.GetAllClients(page, limit)
 	if err != nil {
+		logs.Error("Failed to fetch paginated clients: " + err.Error())
 		http.Error(w, `{"error":"Failed to fetch clients"}`, http.StatusInternalServerError)
 		return
 	}
 
-	json.NewEncoder(w).Encode(clients)
+	if err := json.NewEncoder(w).Encode(clientsPage); err != nil {
+		logs.Error("Failed to encode clients response: " + err.Error())
+		http.Error(w, `{"error":"Failed to encode response"}`, http.StatusInternalServerError)
+		return
+	}
 }
 
 func UpdateClient(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +105,7 @@ func UpdateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := service.Update(uint(id), updates); err != nil {
+	if err := service.UpdateClient(uint(id), updates); err != nil {
 		http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusBadRequest)
 		return
 	}
@@ -102,7 +124,7 @@ func DeleteClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := service.Delete(uint(id)); err != nil {
+	if err := service.DeleteClient(uint(id)); err != nil {
 		http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusBadRequest)
 		return
 	}

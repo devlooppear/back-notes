@@ -1,0 +1,6 @@
+package constants
+
+const (
+	DefaultPage  = 1
+	DefaultLimit = 10
+)

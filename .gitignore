@@ -1,0 +1,33 @@
+# Env files
+.env
+
+# Binaries
+myapp
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build outputs
+*.test
+*.out
+
+# Vendor folder
+vendor/
+
+# Editor directories and files
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Binnary
+notes-back
+
+# DB
+db.sqlite

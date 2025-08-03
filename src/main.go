@@ -1,24 +1,50 @@
 package main
 
 import (
-	"notes-back/src/config/database"
-	"notes-back/src/helper/logs"
-	"notes-back/src/routes"
 	"net/http"
 	"os"
+
+	"github.com/joho/godotenv"
+
+	"notes-back/src/config/database"
+	"notes-back/src/config/database/seeders"
+	"notes-back/src/enum"
+	"notes-back/src/helper/logs"
+	"notes-back/src/routes"
+	"notes-back/src/util"
 )
 
 func main() {
+
+	if err := godotenv.Load(); err != nil {
+		logs.Info("No .env file loaded, using environment variables")
+	}
+
+	env := util.GetEnvironment()
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	logs.Info("Environment: [" + string(env) + "]")
+	logs.Info("Server running on http://localhost:" + port)
+
 	database.InitDB()
 
-	var PORT = "8080"
+	if env == enum.Local {
+		logs.Info("Running seeders because environment is LOCAL")
+		if err := seeders.RunSeeders(database.DB); err != nil {
+			logs.Error("Failed to run seeders: " + err.Error())
+			os.Exit(1)
+		}
+	}
 
 	handler := routes.RegisterRoutes()
 
-	logs.Info("Server running on http://localhost:" + PORT)
-	err := http.ListenAndServe(":"+PORT, handler)
+	err := http.ListenAndServe(":"+port, handler)
 	if err != nil {
-		logs.Error("An error happened while trying to start server: " + err.Error())
+		logs.Error("Failed to start server: " + err.Error())
 		os.Exit(1)
 	}
 }

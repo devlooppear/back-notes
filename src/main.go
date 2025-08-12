@@ -31,7 +31,7 @@ func main() {
 	}
 
 	logs.Info("Environment: [" + string(env) + "]")
-	logs.Info("Server running on http://localhost:" + port)
+	logs.Info("Server running. Check docs on http://localhost:" + port + "/swagger/index.html#/")
 
 	database.InitDB()
 
